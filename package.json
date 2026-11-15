@@ -1,0 +1,49 @@
+{
+  "name": "thinking-of-you",
+  "author": "leyla",
+  "version": "0.1.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "scripts": {
+    "test": "node tools/run-tests.js",
+    "test:unit": "node tools/build-config.js && node --test test/",
+    "build:config": "node tools/build-config.js"
+  },
+  "pebble": {
+    "displayName": "Thinking of You",
+    "uuid": "68500d9e-3af7-4942-8b82-1cc0aa3a25cd",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "aplite",
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "MESSAGE",
+      "VIBRATE",
+      "DISMISSED"
+    ],
+    "capabilities": [
+      "configurable"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "file": "icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
+  }
+}

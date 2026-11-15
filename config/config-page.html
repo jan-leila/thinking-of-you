@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--PARAMS-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Thinking of You settings</title>
+<style>
+:root {
+  --bg: #f2f3f5; --card: #ffffff; --text: #1b1d21; --muted: #646a73; --line: #dde0e5;
+  --input: #ffffff; --accent: #d81b60; --accent-text: #ffffff; --danger: #c62828; --soft: #fdeef3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317; --card: #1c1f25; --text: #e9ebef; --muted: #9aa1ab; --line: #30343c;
+    --input: #14161a; --accent: #ff6f9c; --accent-text: #1d0a12; --danger: #ff6b6b; --soft: #2a1c22;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  padding-bottom: 84px;
+}
+main { max-width: 640px; margin: 0 auto; padding: 14px 12px; }
+h1 { font-size: 22px; margin: 4px 4px 2px; }
+.lead { color: var(--muted); font-size: 13.5px; margin: 0 4px 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
+.card h2 { font-size: 16px; margin: 0 0 4px; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 2px 0 10px; }
+input, button { font: inherit; color: inherit; accent-color: var(--accent); }
+input[type=text] {
+  width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--input); font-size: 16px;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+button { border: 1px solid var(--line); background: var(--input); border-radius: 9px; padding: 8px 12px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.link-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.link-row[hidden] { display: none; }
+#endpoint-url { font-size: 13.5px; }
+.status { font-size: 13.5px; margin: 8px 0 0; }
+.status:empty { display: none; }
+.status.ok { color: var(--muted); }
+.status.err { color: var(--danger); }
+details { margin-top: 8px; }
+details[hidden] { display: none; }
+summary { cursor: pointer; color: var(--accent); font-size: 14px; padding: 6px 0; }
+pre { margin: 4px 0 0; padding: 10px; border-radius: 9px; background: var(--soft); font-size: 12.5px;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.field { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+.field > .hint { grid-column: 1; margin: 0; }
+.field > input[type=checkbox] { grid-column: 2; grid-row: 1 / span 2; width: 24px; height: 24px; }
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--card); border-top: 1px solid var(--line); }
+.savebar .inner { max-width: 640px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+.savebar .note { flex: 1; color: var(--muted); font-size: 12.5px; }
+.savebar button { min-width: 8em; padding: 11px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thinking of You</h1>
+  <p class="lead">A message sent to your link opens the app on your watch and shows under the heart.</p>
+
+  <section class="card">
+    <h2>Your link</h2>
+    <p class="hint">Whoever has this link can send to your watch. Share it only with them.</p>
+    <div class="link-row" id="link-row">
+      <input type="text" id="endpoint-url" readonly>
+      <button type="button" id="copy-endpoint">Copy</button>
+    </div>
+    <p class="status" id="push-status"></p>
+    <details id="how-to-send">
+      <summary>Send a test message</summary>
+      <pre id="curl-example"></pre>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>On the watch</h2>
+    <label class="field">
+      <span>Vibrate</span>
+      <span class="hint">When a message arrives.</span>
+      <input type="checkbox" id="vibrate">
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Preview</h2>
+    <p class="hint">Shown on the watch when you save, as if it had been sent to your link.</p>
+    <input type="text" id="preview" maxlength="160" placeholder="Thinking of you">
+  </section>
+</main>
+
+<div class="savebar"><div class="inner">
+  <span class="note" id="save-note"></span>
+  <button type="button" class="primary" id="save">Save</button>
+</div></div>
+
+<!--TOY-MODULES-->
+<script>
+(function () {
+  var P = window.__params || {};
+  var settings = window.ThinkingOfYou.settings.normalize(P.settings);
+  var endpoint = P.endpoint && typeof P.endpoint.url === 'string' ? P.endpoint : null;
+  var returnTo = typeof P.return_to === 'string' && P.return_to ? P.return_to : 'pebblejs://close#';
+
+  var PUSH_ERRORS = {
+    unsupported: 'This phone app cannot receive pushes. Thinking of You needs Gravel with UnifiedPush.',
+    permission_denied: 'Push messages are not allowed for this app. In Gravel, open Settings > Apps > Watch App ' +
+      'Permissions, allow "Push messages" for Thinking of You, then open the app on your watch again.',
+    no_distributor: 'No push app is chosen. Install a UnifiedPush app such as ntfy, pick it in Gravel under ' +
+      'Settings > Apps > Watch App Permissions, then open the app on your watch again.',
+    timeout: 'The push app did not answer. Open the app on your watch again to retry.',
+    registration_failed: 'The push app refused the registration. Open the app on your watch again to retry.'
+  };
+
+  function byId(id) { return document.getElementById(id); }
+
+  function renderLink() {
+    var status = byId('push-status');
+    byId('link-row').hidden = !endpoint;
+    byId('how-to-send').hidden = !endpoint;
+    if (endpoint) {
+      byId('endpoint-url').value = endpoint.url;
+      byId('curl-example').textContent = "curl -d 'Thinking of you' '" + endpoint.url.replace(/'/g, '%27') + "'";
+      status.className = 'status ok';
+      status.textContent = '';
+      return;
+    }
+    status.className = 'status err';
+    status.textContent = PUSH_ERRORS[P.pushError] ||
+      'No link yet. Open the app on your watch, then open these settings again.';
+  }
+
+  function copyLink() {
+    var input = byId('endpoint-url');
+    var status = byId('push-status');
+    input.focus();
+    input.select();
+    var done = function (ok) {
+      status.className = 'status ok';
+      status.textContent = ok ? 'Copied.' : 'Select the link and copy it.';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(input.value).then(function () { done(true); }, function () { done(legacyCopy()); });
+    } else {
+      done(legacyCopy());
+    }
+  }
+
+  function legacyCopy() {
+    try { return document.execCommand('copy'); } catch (e) { return false; }
+  }
+
+  function result() {
+    var out = { settings: window.ThinkingOfYou.settings.normalize({ vibrate: byId('vibrate').checked }) };
+    var preview = byId('preview').value.replace(/^\s+|\s+$/g, '');
+    if (preview) out.preview = preview;
+    return out;
+  }
+
+  window.save = function () {
+    document.location.href = returnTo + encodeURIComponent(JSON.stringify(result()));
+  };
+
+  byId('vibrate').checked = settings.vibrate;
+  byId('copy-endpoint').addEventListener('click', copyLink);
+  byId('save').addEventListener('click', window.save);
+  renderLink();
+})();
+</script>
+</body>
+</html>
