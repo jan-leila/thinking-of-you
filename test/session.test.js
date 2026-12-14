@@ -61,12 +61,13 @@ test('session: a push is shown on the watch with the stored vibrate setting', ()
   assert.deepEqual(f.sent, [{ MESSAGE: 'miss you', VIBRATE: 0 }]);
 });
 
-test('session: a push without a body still reaches the watch', () => {
+test('session: a push without a body shows the default message', () => {
   const f = fixture();
   f.session.handlePush({ payload: '' });
+  f.session.handlePush({ payload: ' triggered ' });
   f.session.handlePush({});
   f.session.handlePush(undefined);
-  assert.deepEqual(f.sent, Array(3).fill({ MESSAGE: '', VIBRATE: 1 }));
+  assert.deepEqual(f.sent, Array(4).fill({ MESSAGE: 'Thinking of you', VIBRATE: 1 }));
 });
 
 test('session: an undelivered message is logged', () => {

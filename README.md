@@ -4,7 +4,7 @@ A Pebble watchapp that shows a heart, and under it a message someone sent you. I
 [Thinking of You](https://apps.repebble.com/thinking-of-you_aa7f7d5bb2524351bb31ac7c) that needs no companion
 watchface: a push to your link opens the app on the watch.
 
-- **Your link:** the app registers for push with the phone app and shows the resulting URL in its settings page. Whoever has the link can send to your watch, from anything that can make an HTTP POST. A POST without a body just opens the app and shows the heart.
+- **Your link:** the app registers for push with the phone app and shows the resulting URL in its settings page. Whoever has the link can send to your watch, from anything that can make an HTTP POST. A push without text shows the default message "Thinking of you". With ntfy, just opening `<your link>/trigger` in a browser (a GET) sends that, so it can be a bookmark; ntfy's `?message=...` adds your own text.
 - **On the watch:** the message is drawn under the heart (a long message gets a smaller heart and font; at most 160 bytes are shown). **SELECT** clears it.
 - **Settings:** vibration on arrival, and a preview message that is shown on the watch when you save.
 

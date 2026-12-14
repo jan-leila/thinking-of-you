@@ -67,9 +67,9 @@ test('pkjs glue: ready -> endpoint, push -> watch, settings page open/close', as
   assert.deepEqual(JSON.parse(fakes.store.get('toy.settings')), { version: 1, vibrate: false });
   assert.deepEqual(fakes.messages[1], { MESSAGE: 'preview <3', VIBRATE: 0 });
 
-  fakes.fire('push', {});   // no body: the app still shows its heart
+  fakes.fire('push', {});   // no body: the default message
   await tick();
-  assert.deepEqual(fakes.messages[2], { MESSAGE: '', VIBRATE: 0 });
+  assert.deepEqual(fakes.messages[2], { MESSAGE: 'Thinking of you', VIBRATE: 0 });
 
   // cancelled or garbled settings pages and watch messages: no crash, nothing sent
   fakes.fire('webviewclosed', { response: '' });

@@ -30,5 +30,7 @@ typedef struct {
 
 ToyMessageSize toy_message_size(const char *message);
 
-// width x height is the screen; round screens keep the text clear of the curved edge.
-void toy_layout(int16_t width, int16_t height, bool round, ToyMessageSize size, ToyLayout *out);
+// width x height is the screen; round screens keep the text clear of the curved edge. The heart and the text are
+// centred as one block when text_height (the message measured in the font and width it will be drawn with; 0 =
+// unknown, use all the room) is less than the room under the heart.
+void toy_layout(int16_t width, int16_t height, bool round, ToyMessageSize size, int16_t text_height, ToyLayout *out);

@@ -24,13 +24,21 @@ static GFont message_font(ToyMessageSize size, int16_t width) {
 static void relayout(void) {
   GRect bounds = layer_get_bounds(window_get_root_layer(s_window));
   ToyMessageSize size = toy_message_size(s_message);
-  toy_layout(bounds.size.w, bounds.size.h, PBL_IF_ROUND_ELSE(true, false), size, &s_layout);
+  GFont font = message_font(size, bounds.size.w);
+  bool round = PBL_IF_ROUND_ELSE(true, false);
+  toy_layout(bounds.size.w, bounds.size.h, round, size, 0, &s_layout);
+  if (size != TOY_MESSAGE_NONE) {
+    // Measure the message in the width it will be drawn at, then centre the heart and the text together.
+    GSize measured = graphics_text_layout_get_content_size(s_message, font,
+        GRect(0, 0, s_layout.text.w, s_layout.text.h), GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter);
+    toy_layout(bounds.size.w, bounds.size.h, round, size, measured.h + 2, &s_layout);
+  }
   for (int i = 0; i < TOY_HEART_BODY_POINTS; i++) {
     s_body_points[i] = GPoint(s_layout.body[i].x, s_layout.body[i].y);
   }
   layer_set_frame(text_layer_get_layer(s_text_layer),
                   GRect(s_layout.text.x, s_layout.text.y, s_layout.text.w, s_layout.text.h));
-  text_layer_set_font(s_text_layer, message_font(size, bounds.size.w));
+  text_layer_set_font(s_text_layer, font);
   text_layer_set_text(s_text_layer, s_message);
   layer_mark_dirty(s_heart_layer);
 }

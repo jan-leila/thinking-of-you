@@ -18,7 +18,7 @@ static int16_t heart_height(int16_t r) {
   return (int16_t)(r * HEART_HEIGHT_HALVES / 2);
 }
 
-void toy_layout(int16_t width, int16_t height, bool round, ToyMessageSize size, ToyLayout *out) {
+void toy_layout(int16_t width, int16_t height, bool round, ToyMessageSize size, int16_t text_height, ToyLayout *out) {
   int16_t r, top;
   switch (size) {
     case TOY_MESSAGE_SHORT:
@@ -55,6 +55,19 @@ void toy_layout(int16_t width, int16_t height, bool round, ToyMessageSize size, 
   }
   int16_t inset = round ? (int16_t)(width * 14 / 100) : 4;
   int16_t bottom = round ? (int16_t)(height * 12 / 100) : 2;
+  int16_t room = (int16_t)(height - top - heart_height(r) - 2 - bottom);
+  // The heart and the text under it are centred together; text_height (the measured height of the message,
+  // 0 = unknown) never takes more than the room a long message has from the top margin down.
+  int16_t text_h = (text_height > 0 && text_height < room) ? text_height : room;
+  int16_t block = (int16_t)(heart_height(r) + 2 + text_h);
+  int16_t new_top = (int16_t)((height - block) / 2);
+  if (new_top > top) {
+    int16_t dy = (int16_t)(new_top - top);
+    out->lobe_left.y += dy;
+    out->lobe_right.y += dy;
+    for (int i = 0; i < TOY_HEART_BODY_POINTS; i++) out->body[i].y += dy;
+    top = new_top;
+  }
   int16_t y = (int16_t)(top + heart_height(r) + 2);
-  out->text = (ToyRect){ inset, y, (int16_t)(width - 2 * inset), (int16_t)(height - y - bottom) };
+  out->text = (ToyRect){ inset, y, (int16_t)(width - 2 * inset), text_h };
 }

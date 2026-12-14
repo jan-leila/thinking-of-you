@@ -31,7 +31,7 @@ static void test_message_size(void) {
 static void test_heart_alone_is_centred(void) {
   for (size_t i = 0; i < N_SCREENS; i++) {
     ToyLayout l;
-    toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, TOY_MESSAGE_NONE, &l);
+    toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, TOY_MESSAGE_NONE, 0, &l);
     assert(l.text.w == 0 && l.text.h == 0);
     int above = heart_top(&l), below = SCREENS[i].h - heart_bottom(&l);
     assert(above - below >= -1 && above - below <= 1);
@@ -44,7 +44,7 @@ static void test_heart_is_symmetric_and_on_screen(void) {
     for (int size = TOY_MESSAGE_NONE; size <= TOY_MESSAGE_LONG; size++) {
       ToyLayout l;
       int cx = SCREENS[i].w / 2;
-      toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, (ToyMessageSize)size, &l);
+      toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, (ToyMessageSize)size, 0, &l);
       assert(l.lobe_radius > 0);
       assert(cx - l.lobe_left.x == l.lobe_right.x - cx);
       assert(l.lobe_left.y == l.lobe_right.y);
@@ -67,7 +67,7 @@ static void test_text_sits_under_the_heart(void) {
   for (size_t i = 0; i < N_SCREENS; i++) {
     for (int size = TOY_MESSAGE_SHORT; size <= TOY_MESSAGE_LONG; size++) {
       ToyLayout l;
-      toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, (ToyMessageSize)size, &l);
+      toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, (ToyMessageSize)size, 0, &l);
       assert(l.text.y >= heart_bottom(&l));
       assert(l.text.x >= 0 && l.text.w > 0 && l.text.h > 0);
       assert(l.text.x + l.text.w <= SCREENS[i].w);
@@ -83,8 +83,8 @@ static void test_text_sits_under_the_heart(void) {
 static void test_long_messages_get_more_room(void) {
   for (size_t i = 0; i < N_SCREENS; i++) {
     ToyLayout s, l;
-    toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, TOY_MESSAGE_SHORT, &s);
-    toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, TOY_MESSAGE_LONG, &l);
+    toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, TOY_MESSAGE_SHORT, 0, &s);
+    toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, TOY_MESSAGE_LONG, 0, &l);
     assert(l.lobe_radius < s.lobe_radius);
     assert(l.text.h > s.text.h);
   }
@@ -92,13 +92,25 @@ static void test_long_messages_get_more_room(void) {
 
 static void test_round_screens_inset_the_text(void) {
   ToyLayout rect, round;
-  toy_layout(180, 180, false, TOY_MESSAGE_SHORT, &rect);
-  toy_layout(180, 180, true, TOY_MESSAGE_SHORT, &round);
+  toy_layout(180, 180, false, TOY_MESSAGE_SHORT, 0, &rect);
+  toy_layout(180, 180, true, TOY_MESSAGE_SHORT, 0, &round);
   assert(round.text.x > rect.text.x);
   assert(round.text.y + round.text.h < rect.text.y + rect.text.h);
 }
 
+static void test_heart_and_text_are_centred_together(void) {
+  for (size_t i = 0; i < N_SCREENS; i++) {
+    ToyLayout l;
+    toy_layout(SCREENS[i].w, SCREENS[i].h, SCREENS[i].round, TOY_MESSAGE_SHORT, 24, &l);
+    assert(l.text.h == 24);
+    int above = heart_top(&l), below = SCREENS[i].h - (l.text.y + l.text.h);
+    assert(above - below >= -1 && above - below <= 1);
+    assert(l.text.y >= heart_bottom(&l));
+  }
+}
+
 int main(void) {
+  test_heart_and_text_are_centred_together();
   test_message_size();
   test_heart_alone_is_centred();
   test_heart_is_symmetric_and_on_screen();

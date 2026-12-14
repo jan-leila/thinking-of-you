@@ -16,6 +16,9 @@ var protocol = require('./protocol');
 
 var SETTINGS_KEY = 'toy.settings';
 var ENDPOINT_KEY = 'toy.endpoint';
+// Shown for a push without text: a POST with no body, or opening the link's /trigger address in a browser (ntfy
+// then publishes its own placeholder, 'triggered').
+var DEFAULT_MESSAGE = 'Thinking of you';
 
 function createSession(deps) {
   var storage = deps.storage;
@@ -71,7 +74,8 @@ function createSession(deps) {
   }
 
   function handlePush(event) {
-    show(event && typeof event.payload === 'string' ? event.payload : '');
+    var text = event && typeof event.payload === 'string' ? protocol.cleanText(event.payload) : '';
+    show(text === '' || text === 'triggered' ? DEFAULT_MESSAGE : text);
   }
 
   function handleWatchMessage(payload) {
@@ -100,4 +104,4 @@ function createSession(deps) {
   };
 }
 
-module.exports = { createSession: createSession, SETTINGS_KEY: SETTINGS_KEY, ENDPOINT_KEY: ENDPOINT_KEY };
+module.exports = { createSession: createSession, SETTINGS_KEY: SETTINGS_KEY, ENDPOINT_KEY: ENDPOINT_KEY, DEFAULT_MESSAGE: DEFAULT_MESSAGE };
